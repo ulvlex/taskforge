@@ -1,0 +1,43 @@
+services: 
+  # наше fastapi приложение - api сервис
+  api:
+    # Атрибут build - описывает путь к Dockerfile из которого будет собран image,
+    # а также параметры для этого Dockerfile, например, контекс
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    env_file:
+      - .env
+    restart: always
+    ports:
+      - "8000:8000"
+    networks:
+      - app-network
+    depends_on:
+      postgres-local:
+        condition: service_healthy
+
+  # локлаьная бд
+  postgres-local:
+    image: postgres:15
+    environment:
+      - POSTGRES_DB=${POSTGRES_NAME}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    # чтобы база не терялась при пересборке
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: always
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+networks:
+  app-network:
+    driver: bridge
+
+
